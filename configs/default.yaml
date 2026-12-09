@@ -1,0 +1,50 @@
+# Snap-to-Calories default config.
+# Override any value from the command line, e.g.
+#   python -m snap2cal.train --config configs/default.yaml --set train.lr_backbone=3e-5 --name clip_lr3e-5
+
+seed: 441
+results_dir: results
+
+data:
+  n5k_root: data/raw/nutrition5k        # filled by scripts/download_nutrition5k.sh
+  dining_root: data/dining_hall         # your own photos + labels.csv (the final test set)
+  min_mass_g: 10                        # drop Nutrition5k dishes with (near) zero recorded mass
+  max_kcal_per_g: 9.5                   # pure fat is ~9 kcal/g; anything above is a label error
+  # Splits, as in the proposal:
+  #   train = Nutrition5k official RGB train split
+  #   val   = Nutrition5k official RGB test split (model / hyperparameter selection)
+  #   test  = UIUC dining hall photos you collect (final evaluation only, never tuned on)
+  image_size: 224
+  num_workers: 4
+
+baselines:
+  embedder: "clip:ViT-B-16/openai"      # frozen features for ridge / kNN / lookup baselines
+  batch_size: 64
+  methods: [mean, ridge, knn, lookup_logreg, lookup_zeroshot]
+  ridge_alphas: [0.01, 0.1, 1.0, 10.0, 100.0]
+  knn_ks: [1, 3, 5, 10, 20, 50]
+  # Classify-then-look-up baseline (suggested in the proposal feedback):
+  # classes = the heaviest ingredient of each Nutrition5k dish, value = median density of that class.
+  lookup_top_n: 40
+  lookup_min_count: 10
+  zeroshot_template: "a photo of {}, a type of food."
+
+model:
+  backbone: "clip:ViT-B-16/openai"      # or "timm:efficientnet_b0", "timm:convnext_tiny", ...
+  head_hidden: 512
+  dropout: 0.1
+
+train:
+  epochs: 15
+  batch_size: 32
+  lr_backbone: 1.0e-5
+  lr_head: 1.0e-3
+  weight_decay: 0.05
+  warmup_epochs: 1
+  freeze_backbone_epochs: 1             # linear-probe warmup before unfreezing the backbone
+  augment: strong                       # strong | light | none
+  macro_weight: 0.5                     # loss weight on fat/carb/protein per g; 0 = single-task kcal/g only
+  log_targets: true                     # regress log(y + 0.05) instead of y (helps relative error / MAPE)
+  select_metric: mape                   # model selection on val: mape | mae
+  patience: 4                           # early stopping (epochs without val improvement)
+  amp: true                             # mixed precision on CUDA only

@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Large / generated data (Nutrition5k is downloaded by scripts/download_nutrition5k.sh)
+data/raw/
+data/fake/
+data/cache/
+data/dining_hall/raw/
+
+# Outputs
+results/
+*.pt
+*.ckpt
+
+# OS
+.DS_Store

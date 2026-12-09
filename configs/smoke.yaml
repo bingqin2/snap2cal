@@ -1,0 +1,46 @@
+# Tiny end-to-end run on synthetic data. No downloads, runs on a laptop CPU in about a minute.
+#   python -m snap2cal.fake_data --out data/fake
+#   python -m snap2cal.baselines --config configs/smoke.yaml
+#   python -m snap2cal.train --config configs/smoke.yaml --name smoke_ft
+#   python -m snap2cal.evaluate --config configs/smoke.yaml --split test
+
+seed: 0
+results_dir: results/smoke
+
+data:
+  n5k_root: data/fake/nutrition5k
+  dining_root: data/fake/dining_hall
+  min_mass_g: 10
+  max_kcal_per_g: 9.5
+  image_size: 64
+  num_workers: 0
+
+baselines:
+  embedder: "timm:resnet18@random"      # random weights: tests the plumbing, not accuracy
+  batch_size: 16
+  methods: [mean, ridge, knn, lookup_logreg]
+  ridge_alphas: [0.1, 1.0, 10.0]
+  knn_ks: [1, 3, 5]
+  lookup_top_n: 10
+  lookup_min_count: 2
+  zeroshot_template: "a photo of {}, a type of food."
+
+model:
+  backbone: "timm:resnet18@random"
+  head_hidden: 64
+  dropout: 0.1
+
+train:
+  epochs: 2
+  batch_size: 8
+  lr_backbone: 1.0e-4
+  lr_head: 1.0e-3
+  weight_decay: 0.01
+  warmup_epochs: 0
+  freeze_backbone_epochs: 0
+  augment: strong
+  macro_weight: 0.5
+  log_targets: true
+  select_metric: mape
+  patience: 5
+  amp: false

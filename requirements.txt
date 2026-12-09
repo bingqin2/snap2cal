@@ -1,0 +1,14 @@
+# Same as pyproject.toml; handy for Colab (`pip install -r requirements.txt`).
+numpy
+pandas
+scipy
+scikit-learn
+pillow
+pyyaml
+tqdm
+matplotlib
+torch>=2.2
+torchvision
+timm>=0.9
+open_clip_torch>=2.20
+pytest
