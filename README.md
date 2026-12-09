@@ -12,7 +12,11 @@ from one photo.
 - **Train:** Nutrition5k overhead cafeteria photos with weighed ingredients (official train split)
 - **Val:** Nutrition5k official test split (model and hyperparameter selection)
 - **Test:** UIUC dining-hall photos we collect and label ourselves (final evaluation only)
-- **Metric:** MAE and MAPE on kcal/g. Target is ≤ 20% MAPE; predicting the mean gives about 35%.
+- **Metric:** MAE and MAPE on kcal/g. Target is ≤ 20% MAPE; predicting the training mean gives
+  78% on val (35% median error).
+
+**Current status and results:** [PROGRESS.md](PROGRESS.md). Fine-tuned CLIP reaches 13.4% val
+MAPE; the dining-hall test set is not collected yet.
 
 ## Changes from the proposal feedback
 
@@ -28,6 +32,7 @@ from one photo.
 ## Layout
 
 ```
+PROGRESS.md                 status, validation results, next steps
 configs/default.yaml        all hyperparameters (override with --set key=value)
 configs/smoke.yaml          tiny synthetic run for testing the pipeline
 scripts/download_nutrition5k.sh
@@ -68,7 +73,7 @@ python -m snap2cal.baselines
 
 # 3. Proposed model (GPU recommended), plus comparisons and ablations
 python -m snap2cal.train --name clip_ft
-python -m snap2cal.train --name effnet_ft      --set model.backbone=timm:efficientnet_b0
+python -m snap2cal.train --name effnet_ft      --set model.backbone=timm:efficientnet_b0 train.lr_backbone=1e-4
 python -m snap2cal.train --name clip_ft_noaug  --set train.augment=none
 python -m snap2cal.train --name clip_ft_single --set train.macro_weight=0
 python -m snap2cal.train --name clip_ft_lr3e-5 --set train.lr_backbone=3e-5
@@ -99,12 +104,12 @@ baselines and training can run before the photos are collected.
 
 ## Plan to Dec 13
 
-| When | What |
-|---|---|
-| Dec 8 to 9 | Download Nutrition5k, run baselines. Photograph and weigh dining-hall items (split halls and meals across the team). |
-| Dec 10 to 11 | Fine-tune CLIP and EfficientNet plus ablations on Colab. Finish labels.csv and `dining check`. |
-| Dec 12 | `evaluate --split test`, write the report from report/report_outline.md |
-| Dec 13 | Record the 5 to 6 minute video, submit to Gradescope with all members added |
+| When | What | Status |
+|---|---|---|
+| Dec 8 to 9 | Download Nutrition5k, run baselines. Photograph and weigh dining-hall items (split halls and meals across the team). | Data and baselines done Dec 8; photos not started |
+| Dec 10 to 11 | Fine-tune CLIP and EfficientNet plus ablations on Colab. Finish labels.csv and `dining check`. | Fine-tunes done Dec 8 (locally on MPS); labels to do |
+| Dec 12 | `evaluate --split test`, write the report from report/report_outline.md | To do |
+| Dec 13 | Record the 5 to 6 minute video, submit to Gradescope with all members added | To do |
 
 ## Course rules to remember
 

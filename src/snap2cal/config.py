@@ -23,8 +23,19 @@ def load_config(path: str | Path, overrides: list[str] | None = None) -> dict[st
         *parents, leaf = key.split(".")
         for p in parents:
             node = node.setdefault(p, {})
-        node[leaf] = yaml.safe_load(raw)
+        node[leaf] = _parse_value(raw)
     return cfg
+
+
+def _parse_value(raw: str) -> Any:
+    """YAML value, except that PyYAML reads '1e-4' (no decimal point) as a string: make it a float."""
+    value = yaml.safe_load(raw)
+    if isinstance(value, str):
+        try:
+            return float(value)
+        except ValueError:
+            pass
+    return value
 
 
 def base_parser(description: str) -> argparse.ArgumentParser:
