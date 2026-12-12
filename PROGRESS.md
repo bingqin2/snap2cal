@@ -3,7 +3,7 @@
 `results/` is git-ignored, so the numbers that matter are copied here. Rerun the commands at the
 bottom to regenerate them.
 
-**Last updated:** Fri Dec 11, 2026. **Due:** Sun Dec 13, 11:59 pm.
+**Last updated:** Sat Dec 12, 2026. **Due:** Sun Dec 13, 11:59 pm.
 
 ## Status
 
@@ -16,7 +16,7 @@ bottom to regenerate them.
 | Comparisons: EfficientNet-B0, no augmentation, kcal-only | Done |
 | Validation evaluation with CIs and significance tests | Done |
 | Test set: 199 web photos + `labels.csv` (replaces the dining-hall plan) | Done Dec 11; passes `dining check` |
-| Test predictions for every method, `evaluate --split test` | **To do** (critical path) |
+| Test predictions for every method, `evaluate --split test` | Done Dec 12 (see Test results) |
 | Report, video, Gradescope submission | To do |
 
 ## Setup used
@@ -41,7 +41,55 @@ bottom to regenerate them.
   serves the same dishes). Val is therefore optimistic; the web test set is the real
   measure of generalization.
 
+## Test results (kcal/g, n = 199 photos, 160 items)
+
+Run Dec 12 on CPU with the Dec 8 checkpoints (`snap2cal.predict_split`) and the frozen-CLIP
+baselines refit on CPU. CI = 95% group bootstrap. Macro columns are MAE in g per g.
+
+| Method | MAE | MAPE | MAPE 95% CI | Median APE | Within 20% | Fat | Carb | Protein |
+|---|---|---|---|---|---|---|---|---|
+| **clip_ft** (proposed) | 0.815 | **35.7%** | 31.2–41.0% | 28.9% | 31.2% | 0.057 | 0.113 | 0.030 |
+| clip_ft_single (kcal only) | 0.855 | 37.0% | 32.2–42.3% | 31.8% | 31.2% | n/a* | n/a* | n/a* |
+| clip_ft_noaug | 0.854 | 37.2% | 32.8–42.3% | 34.5% | 28.1% | 0.057 | 0.116 | 0.031 |
+| knn (k = 10) | **0.724** | 38.6% | 31.1–48.9% | 30.2% | **36.2%** | 0.052 | 0.124 | 0.038 |
+| ridge (α = 0.1) | 0.793 | 45.7% | 35.7–61.3% | 35.2% | 27.6% | 0.058 | 0.110 | 0.055 |
+| effnet_ft | 1.098 | 48.8% | 42.9–56.3% | 41.7% | 13.6% | 0.064 | 0.148 | 0.043 |
+| lookup_zeroshot | 1.252 | 60.5% | 50.0–72.7% | 46.5% | 21.1% | 0.095 | 0.154 | 0.060 |
+| lookup_logreg (C = 10) | 1.327 | 65.2% | 54.8–78.6% | 56.8% | 8.0% | 0.077 | 0.164 | 0.047 |
+| mean | 1.185 | 70.6% | 53.5–91.5% | 48.7% | 9.5% | 0.066 | 0.153 | 0.046 |
+
+### Paired comparison against clip_ft (test)
+
+| Method | MAPE diff (pt) | 95% CI | p (bootstrap) | p (Wilcoxon) |
+|---|---|---|---|---|
+| clip_ft_single | +1.3 | −0.6 to 3.1 | 0.16 | 0.008 |
+| clip_ft_noaug | +1.5 | −0.5 to 3.4 | 0.14 | 0.0006 |
+| knn | +2.9 | −2.6 to 9.6 | 0.36 | 0.21 |
+| ridge | +10.0 | 1.8 to 22.3 | 0.008 | 0.37 |
+| effnet_ft | +13.2 | 7.9 to 18.3 | < 0.001 | < 0.001 |
+| lookup_zeroshot | +24.8 | 15.8 to 35.0 | < 0.001 | < 0.001 |
+| lookup_logreg | +29.5 | 20.5 to 40.2 | < 0.001 | < 0.001 |
+| mean | +35.0 | 18.9 to 53.6 | < 0.001 | < 0.001 |
+
+### Test MAPE by source and by density
+
+| Method | Chick-fil-A (81) | Taco Bell (45) | Commons (73) | < 1 kcal/g (32) | 1–2.5 (94) | > 2.5 (73) | Mean bias (kcal/g) |
+|---|---|---|---|---|---|---|---|
+| clip_ft | 35.2% | 21.8% | **44.7%** | **46.2%** | **27.6%** | 41.4% | −0.68 (75% under) |
+| knn | **31.7%** | **20.6%** | 57.4% | 78.7% | 29.7% | **32.4%** | −0.49 (69% under) |
+| effnet_ft | 44.3% | 37.9% | 60.6% | 71.4% | 34.3% | 57.7% | −0.99 |
+| mean | 44.0% | 45.1% | 115.9% | 211.5% | 30.4% | 60.7% | −0.94 |
+
+Worst clip_ft errors: lettuce (true 0.15, predicted 0.61), chicken noodle soup (0.24 vs 0.55),
+grilled nuggets (1.38 vs 3.42), hummus (2.37 vs 0.45), mac & cheese (1.99 vs 0.43).
+
+\* As on val: with `macro_weight=0` the macro outputs are never trained.
+
 ## Validation results (kcal/g, n = 502)
+
+From Bingqin's Dec 8 run on MPS. Refitting the baselines on CPU on Dec 12 reproduced kNN and
+zero-shot exactly and ridge / lookup_logreg within 0.3 pt (37.8%, 38.8%), with the same
+hyperparameters. Running clip_ft on CPU reproduced the saved val predictions exactly (20 dishes checked).
 
 CI = 95% group bootstrap. Macro columns are MAE in g per g.
 
@@ -87,14 +135,29 @@ on per-dish errors.
 ## Findings so far
 
 1. Fine-tuned CLIP meets the ≤ 20% MAPE target on val (13.4%) and beats every baseline (p < 0.001).
-2. The backbone matters most. Fine-tuned EfficientNet-B0 (21.5%) only roughly matches kNN on frozen
-   CLIP features (22.3%); their CIs overlap.
-3. Training on fat/carb/protein as well helps the kcal/g prediction (+1.0 pt without it,
-   p = 0.003), and gives macro errors of about 0.015 to 0.02 g/g.
-4. Augmentation helps slightly (+0.8 pt without it). This is borderline after correcting for two
-   ablation tests (bootstrap p = 0.043). Its main purpose is the shift from overhead cafeteria
-   photos to everyday photos, which only the web test set can measure.
-5. Demo on val dishes, predicted vs. true total kcal: cantaloupe 15 vs 14, fish 510 vs 437,
+   **On the web test set it does not (35.7%)**, but it is still the best method and halves the
+   mean baseline's error (70.6%).
+2. **Fine-tuning's lead over kNN does not transfer.** On val, clip_ft beats kNN on frozen CLIP
+   features by 8.9 pt (p < 0.001); on test the gap is 2.9 pt and not significant (p = 0.36).
+   kNN even has the lower MAE and does better on the restaurant photos, while clip_ft is clearly
+   better on the Commons photos (44.7% vs 57.4%). Fine-tuning appears to fit the Nutrition5k
+   cafeteria (whose val split has near-duplicates of train) more than food in general.
+3. **The test error is mostly a domain and label shift.** Nutrition5k dishes average 1.27 kcal/g;
+   the test photos have a median of 2.19. clip_ft predicts too low for 75% of test photos (mean
+   bias −0.68 kcal/g; predicted vs. true correlation 0.59). Much of the density is not visible
+   (oil, cheese, fillings; grilled vs. fried nuggets), and MAPE heavily penalizes small absolute
+   errors on very light foods (< 1 kcal/g: 46%).
+4. The backbone matters on both splits: fine-tuned CLIP beats fine-tuned EfficientNet-B0 by
+   8.1 pt on val and 13.2 pt on test (both p < 0.001). Classify-then-look-up is far worse than
+   direct regression on test (60–65%).
+5. On val, fine-tuned EfficientNet-B0 (21.5%) only roughly matches kNN on frozen CLIP features
+   (22.3%); their CIs overlap.
+6. Training on fat/carb/protein as well helps the kcal/g prediction slightly: +1.0 pt without it
+   on val (p = 0.003), +1.3 pt on test (Wilcoxon p = 0.008, bootstrap p = 0.16). Macro errors are
+   about 0.015 to 0.02 g/g on val and 0.03 to 0.11 g/g on test.
+7. Augmentation helps slightly: +0.8 pt without it on val (bootstrap p = 0.043), +1.5 pt on test
+   (Wilcoxon p = 0.0006, bootstrap p = 0.14). It does not close the domain gap.
+8. Demo on val dishes, predicted vs. true total kcal: cantaloupe 15 vs 14, fish 510 vs 437,
    bacon 123 vs 124.
 
 ## Caveats to state in the report
@@ -104,6 +167,11 @@ on per-dish errors.
 - EfficientNet used a single, untuned backbone learning rate (1e-4).
 - The classify+lookup C sits at the edge of its grid.
 - Val is in-domain and has near-duplicates of train dishes (see Data).
+- Test labels differ in precision: restaurant labels are exact for the item, Commons labels are
+  typical USDA values (see PROTOCOL.md). Test photo angle is not labeled.
+- Bootstrap and Wilcoxon disagree on the ablations (bootstrap CIs include 0); call those effects
+  small and borderline.
+- We did not tune anything on the test set.
 
 ## Fixes
 
@@ -112,12 +180,7 @@ on per-dish errors.
 
 ## Next steps
 
-1. Copy the test set from Drive into `data/dining_hall/`, produce test predictions for every
-   method, then `python -m snap2cal.evaluate --split test`.
-2. Report test results overall and separately for restaurant and Commons photos (different label
-   precision; see [PROTOCOL.md](data/dining_hall/PROTOCOL.md)).
-3. Optional if time allows: clip_ft for 25 epochs; a second seed of clip_ft, noaug and single.
-4. Write the report from [report/report_outline.md](report/report_outline.md); record the video
+1. Write the report from [report/report_outline.md](report/report_outline.md); record the video
    yourselves (no AI-generated video or slides).
 
 ## Commands that produced these results
@@ -130,4 +193,12 @@ python -m snap2cal.train --name clip_ft_noaug  --set train.augment=none
 python -m snap2cal.train --name clip_ft_single --set train.macro_weight=0
 python -m snap2cal.train --name effnet_ft      --set model.backbone=timm:efficientnet_b0 train.lr_backbone=1e-4
 python -m snap2cal.evaluate --split val
+
+# Test, from the saved checkpoints (no retraining); add --device cpu if MPS fails
+python -m snap2cal.predict_split --mean-from-val --ckpt results/runs/*/best.pt
+python -m snap2cal.evaluate --split test
 ```
+
+`python -m snap2cal.baselines` writes the baselines' test predictions too once
+`data/dining_hall/labels.csv` exists. Future work (not done): fine-tune with some web photos from a
+source kept out of the test set; a second seed per configuration.
