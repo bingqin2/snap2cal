@@ -1,10 +1,12 @@
 """End-to-end smoke test on synthetic data: baselines -> fine-tune -> evaluate -> predict.
 Uses randomly initialized ResNet-18 (no downloads); it checks the plumbing, not accuracy."""
 
+import json
 import subprocess
 import sys
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from snap2cal.fake_data import make
@@ -26,6 +28,17 @@ def test_full_pipeline(tmp_path):
 
     run("snap2cal.baselines", *common)
     run("snap2cal.train", *common[:2], "--name", "smoke_ft", *common[2:])
+
+    # --eval-only rebuilds the test predictions from best.pt alone, without touching the run's config
+    run_dir, test_csv = res / "runs" / "smoke_ft", res / "preds" / "test" / "smoke_ft.csv"
+    trained, config_before = pd.read_csv(test_csv), (run_dir / "config.yaml").read_text()
+    test_csv.unlink()
+    run("snap2cal.train", *common[:2], "--name", "smoke_ft", "--eval-only", *common[2:])
+    rescored = pd.read_csv(test_csv)
+    assert np.allclose(rescored.filter(like="pred_"), trained.filter(like="pred_"), atol=1e-5, equal_nan=True)
+    assert (run_dir / "config.yaml").read_text() == config_before
+    assert "test" in json.loads((run_dir / "summary.json").read_text())
+
     for split in ("val", "test"):
         run("snap2cal.evaluate", *common[:2], "--split", split, "--n-boot", "200", *common[2:])
 

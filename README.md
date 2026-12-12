@@ -78,6 +78,9 @@ python -m snap2cal.train --name clip_ft_noaug  --set train.augment=none
 python -m snap2cal.train --name clip_ft_single --set train.macro_weight=0
 python -m snap2cal.train --name clip_ft_lr3e-5 --set train.lr_backbone=3e-5
 
+# 3b. Score a saved checkpoint without retraining (default split: test; add --splits val test)
+python -m snap2cal.train --name clip_ft --eval-only
+
 # 4. Compare everything: tables + CIs + significance + plots in results/tables, results/figures
 python -m snap2cal.evaluate --split val
 python -m snap2cal.evaluate --split test
@@ -90,7 +93,10 @@ Each method writes `results/preds/<split>/<name>.csv`. `evaluate` compares every
 delete runs you don't want in the final table. Choose the final model on **val**, not test.
 
 The test split is skipped, with a warning, until `data/dining_hall/labels.csv` exists, so
-baselines and training can run before the photos are collected.
+baselines and training can run before the photos are collected. Once it exists, rerun
+`python -m snap2cal.baselines` and score each trained model with `--eval-only`; no retraining is
+needed. The trained checkpoints are shared as a zip on the team's Google Drive: unzip it into the
+repo root.
 
 ## Evaluation details
 

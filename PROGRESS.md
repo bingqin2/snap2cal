@@ -3,7 +3,7 @@
 `results/` is git-ignored, so the numbers that matter are copied here. Rerun the commands at the
 bottom to regenerate them.
 
-**Last updated:** Tue Dec 8, 2026. **Due:** Sun Dec 13, 11:59 pm.
+**Last updated:** Fri Dec 11, 2026. **Due:** Sun Dec 13, 11:59 pm.
 
 ## Status
 
@@ -110,11 +110,20 @@ on per-dish errors.
 - `--set` values such as `1e-4` were read as strings by PyYAML and crashed the LR scheduler. They
   are now parsed as floats (`config._parse_value`, tested in `tests/test_config.py`).
 
+- Fine-tuned models had no way to produce test predictions without retraining. Added
+  `train --eval-only`. On the real checkpoints it reproduces the training-time val predictions
+  exactly (max difference 0).
+- The four checkpoints are zipped (935 MB, `results/snap2cal_models_2026-12-11.zip`) for the team
+  Google Drive. Unzip into the repo root.
+
 ## Next steps
 
 1. Photograph and label dining-hall items per [data/dining_hall/PROTOCOL.md](data/dining_hall/PROTOCOL.md)
    (target ≥ 150 photos of ≥ 50 items, overhead and angled), then `python -m snap2cal.dining check`.
-2. `python -m snap2cal.evaluate --split test`: the final numbers, including MAPE by photo angle.
+2. Rerun `python -m snap2cal.baselines`, then score each trained model without retraining:
+   `python -m snap2cal.train --name clip_ft --eval-only` (likewise `clip_ft_noaug`,
+   `clip_ft_single`, `effnet_ft`; about 20 s each on the M5). Then
+   `python -m snap2cal.evaluate --split test` gives the final numbers, including MAPE by photo angle.
 3. Optional if time allows: clip_ft for 25 epochs; a second seed of clip_ft, noaug and single.
 4. Write the report from [report/report_outline.md](report/report_outline.md); record the video
    yourselves (no AI-generated video or slides).
