@@ -7,6 +7,14 @@
 
 Each run writes results/runs/<name>/{best.pt, history.csv, config.yaml, summary.json} and
 results/preds/{val,test}/<name>.csv for evaluate.py.
+
+Score a saved checkpoint without retraining, e.g. once the dining-hall labels exist:
+
+    python -m snap2cal.train --name clip_ft --eval-only                  # test split
+    python -m snap2cal.train --name clip_ft --eval-only --splits val test
+
+This loads results/runs/<name>/best.pt (architecture and image size come from the checkpoint),
+rewrites results/preds/<split>/<name>.csv and adds the scores to summary.json.
 """
 
 from __future__ import annotations
@@ -14,6 +22,7 @@ from __future__ import annotations
 import json
 import math
 import time
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -26,7 +35,7 @@ from .backbones import pick_device
 from .config import base_parser, dump, load_config, results_path, seed_everything
 from .data import FoodImages, build_transform, load_split
 from .metrics import summarize
-from .model import DensityRegressor, TargetScaler, masked_l1
+from .model import DensityRegressor, TargetScaler, load_checkpoint, masked_l1
 from .predictions import save_predictions
 
 
@@ -40,11 +49,59 @@ def predict(model, scaler: TargetScaler, df: pd.DataFrame, image_size: int, batc
     return scaler.decode(np.concatenate(out))
 
 
+def score_splits(cfg: dict, name: str, model, scaler: TargetScaler, image_size: int,
+          splits: list[tuple[str, pd.DataFrame]], device) -> dict:
+    """Write results/preds/<split>/<name>.csv for each split and return its kcal/g metrics."""
+    d, t = cfg["data"], cfg["train"]
+    out = {}
+    for split, df in splits:
+        pred = predict(model, scaler, df, image_size, t["batch_size"], device, d["num_workers"])
+        save_predictions(cfg, split, name, df, pred)
+        out[split] = summarize(df["kcal_per_g"].to_numpy(), pred[:, 0])
+    return out
+
+
+def eval_only(cfg: dict, name: str, splits: list[str]) -> None:
+    run_dir = Path(cfg.get("results_dir", "results")) / "runs" / name
+    ckpt_path = run_dir / "best.pt"
+    if not ckpt_path.exists():
+        raise SystemExit(f"No checkpoint at {ckpt_path}. Train it first, or unzip the shared models "
+                         "into the repo root so it lands there.")
+    data = []
+    for split in splits:
+        df = load_split(cfg, split)
+        if df is None:
+            raise SystemExit(f"Nothing to score for split {split!r}: "
+                             f"{cfg['data']['dining_root']}/labels.csv is missing or empty.")
+        data.append((split, df))
+
+    device = pick_device()
+    model, scaler, ckpt = load_checkpoint(ckpt_path, device)
+    print(f"device={device}  {name}: {ckpt['model_args']['backbone']}, epoch {ckpt['epoch']}, "
+          f"image_size {ckpt['image_size']}  " + "  ".join(f"{s}={len(df)}" for s, df in data))
+
+    summary_path = run_dir / "summary.json"
+    summary = (json.loads(summary_path.read_text()) if summary_path.exists()
+               else {"name": name, "best_epoch": ckpt["epoch"]})
+    summary.update(score_splits(cfg, name, model, scaler, ckpt["image_size"], data, device))
+    summary_path.write_text(json.dumps(summary, indent=2))
+    print(json.dumps(summary, indent=2))
+
+
 def main() -> None:
     ap = base_parser(__doc__)
     ap.add_argument("--name", default="finetune", help="run name; also the method name in result tables")
+    ap.add_argument("--eval-only", action="store_true",
+                    help="skip training: score results/runs/<name>/best.pt on --splits")
+    ap.add_argument("--splits", nargs="+", choices=["val", "test"],
+                    help="splits to score with --eval-only (default: test)")
     args = ap.parse_args()
     cfg = load_config(args.config, args.set)
+    if args.splits and not args.eval_only:
+        ap.error("--splits only applies with --eval-only")
+    if args.eval_only:
+        eval_only(cfg, args.name, args.splits or ["test"])
+        return
     seed_everything(cfg["seed"])
     d, m, t = cfg["data"], cfg["model"], cfg["train"]
     run_dir = results_path(cfg, "runs", args.name, "x").parent
@@ -121,12 +178,8 @@ def main() -> None:
     ckpt = torch.load(run_dir / "best.pt", map_location=device, weights_only=False)
     model.load_state_dict(ckpt["state_dict"])
     summary = {"name": args.name, "best_epoch": ckpt["epoch"], f"best_val_{t['select_metric']}": best}
-    for split, df in (("val", val_df), ("test", test_df)):
-        if df is None:
-            continue
-        pred = predict(model, scaler, df, d["image_size"], t["batch_size"], device, d["num_workers"])
-        save_predictions(cfg, split, args.name, df, pred)
-        summary[split] = summarize(df["kcal_per_g"].to_numpy(), pred[:, 0])
+    splits = [(s, df) for s, df in (("val", val_df), ("test", test_df)) if df is not None]
+    summary.update(score_splits(cfg, args.name, model, scaler, d["image_size"], splits, device))
     (run_dir / "summary.json").write_text(json.dumps(summary, indent=2))
     print(json.dumps(summary, indent=2))
 

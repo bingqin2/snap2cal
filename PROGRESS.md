@@ -43,7 +43,7 @@ bottom to regenerate them.
 
 ## Test results (kcal/g, n = 199 photos, 160 items)
 
-Run Dec 12 on CPU with the Dec 8 checkpoints (`snap2cal.predict_split`) and the frozen-CLIP
+Run Dec 12 on CPU with the Dec 8 checkpoints (`train --eval-only`) and the frozen-CLIP
 baselines refit on CPU. CI = 95% group bootstrap. Macro columns are MAE in g per g.
 
 | Method | MAE | MAPE | MAPE 95% CI | Median APE | Within 20% | Fat | Carb | Protein |
@@ -178,6 +178,12 @@ on per-dish errors.
 - `--set` values such as `1e-4` were read as strings by PyYAML and crashed the LR scheduler. They
   are now parsed as floats (`config._parse_value`, tested in `tests/test_config.py`).
 
+- Fine-tuned models had no way to produce test predictions without retraining. Added
+  `train --eval-only`. On the real checkpoints it reproduces the training-time val predictions
+  exactly (max difference 0).
+- The four checkpoints are zipped (935 MB, `results/snap2cal_models_2026-12-11.zip`) for the team
+  Google Drive. Unzip into the repo root.
+
 ## Next steps
 
 1. Write the report from [report/report_outline.md](report/report_outline.md); record the video
@@ -194,8 +200,10 @@ python -m snap2cal.train --name clip_ft_single --set train.macro_weight=0
 python -m snap2cal.train --name effnet_ft      --set model.backbone=timm:efficientnet_b0 train.lr_backbone=1e-4
 python -m snap2cal.evaluate --split val
 
-# Test, from the saved checkpoints (no retraining); add --device cpu if MPS fails
-python -m snap2cal.predict_split --mean-from-val --ckpt results/runs/*/best.pt
+# Test, from the saved checkpoints (no retraining). Prefix SNAP2CAL_DEVICE=cpu if MPS crashes.
+for m in clip_ft clip_ft_noaug clip_ft_single effnet_ft; do
+  python -m snap2cal.train --name $m --eval-only
+done
 python -m snap2cal.evaluate --split test
 ```
 

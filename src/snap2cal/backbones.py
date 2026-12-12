@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from typing import Callable
 
@@ -62,6 +63,9 @@ def build_backbone(spec: str, pretrained: bool = True) -> Backbone:
 
 
 def pick_device() -> torch.device:
+    """CUDA, then MPS, then CPU. Set SNAP2CAL_DEVICE (e.g. cpu) to override."""
+    if os.environ.get("SNAP2CAL_DEVICE"):
+        return torch.device(os.environ["SNAP2CAL_DEVICE"])
     if torch.cuda.is_available():
         return torch.device("cuda")
     if torch.backends.mps.is_available():
