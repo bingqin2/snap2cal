@@ -1,67 +1,85 @@
-# Dining-hall test set: collection protocol
+# Test set: how it was built and labeled
 
-This set is the **final evaluation** and the part of the project the spec requires you to collect
-yourselves. Never train on it or tune hyperparameters on it. Choose models on the Nutrition5k val
-split, then run each finalized model on this set once.
+This set is the **final evaluation**. Never train on it or tune hyperparameters on it. Choose models
+on the Nutrition5k val split, then run each finalized model on this set once.
+
+The proposal planned to photograph and weigh UIUC dining-hall food. We replaced that with food
+photos we collected from the web, because dining-hall serving weights are rarely posted and weighing
+50+ items was not feasible in the time left. We collected and labeled the set ourselves; it is not
+an existing ML dataset. The folder keeps its original name, `data/dining_hall/`, so the code and
+configs did not have to change.
 
 It also answers the proposal's **yellow flag**: *"How will you determine the true kcal/g for your
-dining hall photos?"*
+photos?"*
 
-## Ground truth: kcal/g = kcal per serving ÷ grams per serving
+## Contents (collected Nov 8 and Dec 11, 2026)
 
-Posted nutrition info gives calories (and fat/carb/protein) **per serving**. Density needs the
-serving's **weight in grams**. Record where that weight came from in `serving_g_source`:
+| Source (`dining_hall` column) | Photos | Items | kcal/g min / median / max | Ground truth |
+|---|---|---|---|---|
+| `web:chickfila`: official menu photos | 81 | 81 | 0.50 / 2.19 / 5.12 | posted kcal ÷ posted serving grams |
+| `web:tacobell`: official menu photos | 45 | 45 | 1.18 / 2.46 / 4.80 | posted kcal ÷ serving grams from the linked nutrition label |
+| `web:wikimedia_commons`: openly licensed photos | 73 | 34 | 0.15 / 1.55 / 4.92 | USDA FoodData Central (SR Legacy) values per 100 g |
+| **Total** | **199** | **160** | 0.15 / 2.19 / 5.12 | |
 
-| `serving_g_source` | When | How to get `serving_g` |
+Density bands from `python -m snap2cal.dining check`: 32 photos under 1 kcal/g (vegetables, fruit,
+soup), 94 at 1–2.5, and 73 above 2.5 (fried food, desserts). Fat, carb and protein are known for
+every photo.
+
+## Ground truth
+
+kcal/g = `serving_kcal` ÷ `serving_g`, and the same for each macro. `serving_g_source` records where
+the weight came from:
+
+| `serving_g_source` | Rows | Meaning |
 |---|---|---|
-| `posted_grams` | serving size is posted in grams | use it directly |
-| `posted_oz` | serving size is posted in ounces (weight) | oz × 28.35 |
-| `weighed` | serving is a volume or count ("1 cup", "1 each", "1 slice") | take exactly one serving and weigh it on a kitchen scale (tare the plate). Weigh 2 or 3 servings and average if you can. |
-| `package_label` | packaged items (yogurt, bars, drinks) | grams per serving from the label |
+| `posted_grams` | 126 | The restaurant publishes the serving weight in grams, so the label is exact for that menu item |
+| `usda_sr_legacy_100g` | 73 | `serving_kcal` and the macros are USDA values per 100 g, so `serving_g` = 100. The `notes` column gives the FDC id and food description |
 
-Density does not depend on how much is on the plate, so the photo can show any portion.
-`photo_portion_g` (optional) is the weight of what is in the photo. It is used only to demo total
-calories in the video.
+**Label quality differs by source.** Restaurant labels describe the exact item shown. USDA labels
+describe a typical version of the food, so the specific dish in a Commons photo can differ from the
+label, roughly by 10–20%. Report results for the two sources separately as well as combined.
 
-Write down `serving_fat_g`, `serving_carb_g`, `serving_protein_g` when posted. Leave them blank
-when not; macro metrics then use only the rows that have them.
+## How the photos were chosen
 
-## What to photograph
-
-- **One food item per photo, not mixed plates** (feedback point). Use a plain plate or bowl. A
-  little visible garnish is fine.
-- Cover the density range: low (salad, vegetables, fruit, soup), medium (rice, pasta, lean meat),
-  high (fried food, pizza, desserts, cheese). Run `python -m snap2cal.dining check` to see the bands.
-- For each item take **one overhead shot and one or two angled (~45°) phone shots**, and set
-  `angle` to `overhead` or `angled`. This lets you measure the domain gap: Nutrition5k is all
-  overhead, while phone photos usually are not (feedback point).
-- Vary days, dining halls and lighting. Don't crop or filter. No people or faces in the frame.
-- **Target: at least 150 photos of at least 50 distinct items.** Several photos of one item count
-  as one group in the statistics (`group` = `item_name`), so more distinct items gives more
-  statistical power.
+- **Restaurants:** every food item on the Chick-fil-A and Taco Bell sites that has a photo,
+  calories and a serving weight. Drinks were excluded. We dropped Sweetgreen (no serving weights)
+  and 34 rows where one photo was shared by items with different densities (ambiguous labels).
+  Transparent PNGs were composited onto white and saved as JPEG (max side 1024 px).
+- **Wikimedia Commons:** for 45 common foods with a matching cooked USDA entry, we searched Commons,
+  kept only CC BY, CC BY-SA, CC0 and public-domain bitmaps, and reviewed every candidate by eye.
+  We kept a photo only when it shows mostly that food in the prepared form the USDA entry describes.
+  We rejected raw or dried versions (uncooked rice, dried corn kernels), mixed plates, heavy
+  toppings and unrelated hits. 34 foods ended up with 1–4 photos each.
+- `angle` is `unknown` for every photo, so the overhead-vs-angled breakdown does not apply.
+  Restaurant photos are studio shots, often on a white background. Commons photos are real
+  photos from many cameras and settings.
 
 ## Files
 
 ```
 data/dining_hall/
-  raw/          original phone photos (git-ignored; HEIC ok with `pip install pillow-heif`)
-  images/       resized JPEGs used by the code  <- python -m snap2cal.dining resize
-  labels.csv    one row per image               <- copy labels_template.csv
+  images/       JPEGs used by the code (git-ignored: restaurant photos are copyrighted)
+  labels.csv    one row per image
+  credits.csv   source, author, license and URL for every image
 ```
 
-File naming: `YYYYMMDD_hall_item_angle_n.jpg`, for example `20261209_ike_mac-and-cheese_angled_2.jpg`.
-`item_name` must be spelled the same way in every photo of one item.
-
-Then run:
+The images and labels are shared with the team on Google Drive (`MyDrive/snap2cal/dining_hall/`),
+not on GitHub. Check them with:
 
 ```bash
-python -m snap2cal.dining resize   # raw/ -> images/ (fixes phone rotation, max side 1024 px)
 python -m snap2cal.dining check    # validates labels.csv and prints coverage statistics
 ```
 
+## Adding your own phone photos (optional)
+
+The same format accepts your own photos. Put them in `raw/`, run `python -m snap2cal.dining resize`,
+and add rows with `serving_g_source` = `posted_grams`, `posted_oz` (oz × 28.35), `weighed` (one
+serving weighed on a scale) or `package_label`. Use one food item per photo and set `angle` to
+`overhead` or `angled`.
+
 ## For the report (Data section)
 
-State the number of photos and items, the dining halls and dates, how `serving_g` was obtained
-(counts per `serving_g_source`), and the density histogram. The weighing in particular is the
-"effort" the Data rubric rewards. Also note any items whose posted info seemed unreliable and how
-you handled them.
+- Give the table above, the density bands and how ground truth was obtained (the counts per `serving_g_source`).
+- Explain why we switched from the dining-hall plan.
+- State the label-quality difference between the two sources.
+- Attribute the Commons photos (`credits.csv`). Say that the restaurant photos are used only for evaluation and are not redistributed.

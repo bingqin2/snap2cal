@@ -11,21 +11,24 @@ from one photo.
 
 - **Train:** Nutrition5k overhead cafeteria photos with weighed ingredients (official train split)
 - **Val:** Nutrition5k official test split (model and hyperparameter selection)
-- **Test:** UIUC dining-hall photos we collect and label ourselves (final evaluation only)
+- **Test:** 199 food photos we collected from the web and labeled ourselves: 126 official
+  Chick-fil-A and Taco Bell menu photos (posted kcal and grams) and 73 openly licensed Wikimedia
+  Commons photos of 34 common foods (USDA values per 100 g). Final evaluation only. See
+  [data/dining_hall/PROTOCOL.md](data/dining_hall/PROTOCOL.md).
 - **Metric:** MAE and MAPE on kcal/g. Target is ≤ 20% MAPE; predicting the training mean gives
   78% on val (35% median error).
 
 **Current status and results:** [PROGRESS.md](PROGRESS.md). Fine-tuned CLIP reaches 13.4% val
-MAPE; the dining-hall test set is not collected yet.
+MAPE. The test set is collected; test evaluation is next.
 
 ## Changes from the proposal feedback
 
 | Feedback | Where it's handled |
 |---|---|
-| Yellow flag: how will you get true kcal/g for dining-hall photos? | [data/dining_hall/PROTOCOL.md](data/dining_hall/PROTOCOL.md): kcal/g = posted kcal per serving ÷ serving grams (posted, converted from oz, or **weighed** on a scale); one item per photo; `python -m snap2cal.dining check` validates the labels |
-| Test set size not stated | Protocol targets at least 150 photos of at least 50 items, overhead and angled |
+| Yellow flag: how will you get true kcal/g for your photos? | [data/dining_hall/PROTOCOL.md](data/dining_hall/PROTOCOL.md): restaurant photos use posted kcal ÷ posted serving grams; Commons photos use USDA kcal per 100 g; `python -m snap2cal.dining check` validates the labels |
+| Test set size not stated | 199 photos of 160 distinct items, 0.15–5.1 kcal/g |
 | Output lists only kcal/g but the task mentions macros | Multi-task head predicts all four per-gram targets ([model.py](src/snap2cal/model.py)); `train.macro_weight=0` is the single-task ablation |
-| Nutrition5k is overhead, phone photos are not | Perspective, crop, color and blur augmentation ([data.py](src/snap2cal/data.py)); test photos tagged `angle`, and results broken down by angle |
+| Nutrition5k is overhead, phone photos are not | Perspective, crop, color and blur augmentation ([data.py](src/snap2cal/data.py)). The web test photos are taken from many angles and settings, so they test this shift; angle is not labeled per photo |
 | Try a classify-then-look-up baseline | `lookup_logreg` and `lookup_zeroshot` in [baselines.py](src/snap2cal/baselines.py) |
 | CLIP fine-tuning needs a GPU | [notebooks/colab_train.ipynb](notebooks/colab_train.ipynb). The code also uses Apple-silicon MPS locally. |
 
@@ -37,15 +40,15 @@ configs/default.yaml        all hyperparameters (override with --set key=value)
 configs/smoke.yaml          tiny synthetic run for testing the pipeline
 scripts/download_nutrition5k.sh
 data/README.md              splits and label definitions
-data/dining_hall/           PROTOCOL.md, labels_template.csv, images/ and labels.csv (yours)
+data/dining_hall/           test set: PROTOCOL.md, labels_template.csv; images/, labels.csv, credits.csv from Drive
 src/snap2cal/
-  data.py                   Nutrition5k parsing, dining-hall labels, transforms, Dataset
+  data.py                   Nutrition5k parsing, test-set labels, transforms, Dataset
   backbones.py, embed.py    CLIP / timm backbones, cached frozen embeddings
   baselines.py              mean, ridge, kNN, classify+lookup (logreg, zero-shot)
   model.py, train.py        proposed fine-tuned multi-task regressor
   metrics.py, evaluate.py   MAE/MAPE, group-bootstrap CIs, paired significance tests, plots
   predict.py                the "app": photo + grams -> calories and macros
-  dining.py                 resize phone photos, validate labels.csv
+  dining.py                 validate the test set's labels.csv (and resize phone photos)
   fake_data.py              synthetic data in the real layout (for tests)
 notebooks/colab_train.ipynb GPU training on Colab
 report/report_outline.md    report template sections -> which result files to use
@@ -65,8 +68,8 @@ pytest -q                            # ~30 s; includes an end-to-end run on synt
 ```bash
 # 1. Data
 bash scripts/download_nutrition5k.sh               # ~1.4 GB into data/raw/nutrition5k
-python -m snap2cal.dining resize                   # data/dining_hall/raw/* -> images/
-python -m snap2cal.dining check                    # after filling data/dining_hall/labels.csv
+# copy images/, labels.csv, credits.csv from MyDrive/snap2cal/dining_hall/ into data/dining_hall/
+python -m snap2cal.dining check                    # validates the test set
 
 # 2. Baselines on frozen CLIP features (val sweep saved to results/tuning/)
 python -m snap2cal.baselines
@@ -90,31 +93,34 @@ Each method writes `results/preds/<split>/<name>.csv`. `evaluate` compares every
 delete runs you don't want in the final table. Choose the final model on **val**, not test.
 
 The test split is skipped, with a warning, until `data/dining_hall/labels.csv` exists, so
-baselines and training can run before the photos are collected.
+baselines and training also run without the test set.
 
 ## Evaluation details
 
 - MAPE, MAE, median APE and % within 20% on kcal/g, plus MAE for fat, carb and protein per gram
   wherever labels exist.
-- 95% CIs come from a **group bootstrap**: photos of the same dining-hall item are resampled
-  together, so repeated shots of one item don't inflate confidence.
+- 95% CIs come from a **group bootstrap**: photos of the same item (`item_name`) are resampled
+  together, so repeated photos of one food don't inflate confidence.
 - Significance vs. the best model uses a paired bootstrap on the MAPE difference and a Wilcoxon
   signed-rank test on per-item mean errors (the spec asks which models are significantly better).
-- MAPE broken down by overhead vs. angled photos measures the domain gap.
+- Report the test results for restaurant and Commons photos separately too: their labels differ
+  in precision (exact menu item vs. typical USDA values).
 
 ## Plan to Dec 13
 
 | When | What | Status |
 |---|---|---|
-| Dec 8 to 9 | Download Nutrition5k, run baselines. Photograph and weigh dining-hall items (split halls and meals across the team). | Data and baselines done Dec 8; photos not started |
-| Dec 10 to 11 | Fine-tune CLIP and EfficientNet plus ablations on Colab. Finish labels.csv and `dining check`. | Fine-tunes done Dec 8 (locally on MPS); labels to do |
+| Dec 8 to 9 | Download Nutrition5k, run baselines. | Done Dec 8 |
+| Dec 10 to 11 | Fine-tune CLIP and EfficientNet plus ablations. Build the test set and run `dining check`. | Fine-tunes done Dec 8 (locally on MPS); web test set done Dec 11 |
 | Dec 12 | `evaluate --split test`, write the report from report/report_outline.md | To do |
 | Dec 13 | Record the 5 to 6 minute video, submit to Gradescope with all members added | To do |
 
 ## Course rules to remember
 
-- The final test data must be collected by you, not a benchmark or Kaggle set. Nutrition5k is
-  only for training and validation.
+- The final test data must be collected by you, not a benchmark or Kaggle set. Ours is web photos
+  we gathered and labeled ourselves. Nutrition5k is only for training and validation.
+- Don't commit the restaurant photos to the public repo (they're copyrighted); share them on Drive
+  and credit the Commons photos (`credits.csv`).
 - The report must link to the code (−30 if missing) and the data (or a data card), and list group
   contributions (−10 if missing).
 - **No AI-generated video or slides** (spec). Make those yourselves.

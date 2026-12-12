@@ -11,6 +11,8 @@ data/raw/
 data/fake/
 data/cache/
 data/dining_hall/raw/
+# test photos live on Drive (restaurant photos are copyrighted)
+data/dining_hall/images/
 
 # Outputs
 results/

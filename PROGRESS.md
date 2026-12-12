@@ -3,20 +3,20 @@
 `results/` is git-ignored, so the numbers that matter are copied here. Rerun the commands at the
 bottom to regenerate them.
 
-**Last updated:** Tue Dec 8, 2026. **Due:** Sun Dec 13, 11:59 pm.
+**Last updated:** Fri Dec 11, 2026. **Due:** Sun Dec 13, 11:59 pm.
 
 ## Status
 
 | Step | State |
 |---|---|
-| Scaffold, tests, Colab notebook, dining-hall labeling protocol | Done |
+| Scaffold, tests, Colab notebook, test-set labeling protocol | Done |
 | Download Nutrition5k (overhead RGB, metadata, splits) | Done |
 | Baselines on frozen CLIP features (mean, ridge, kNN, classify+lookup) | Done |
 | Fine-tune CLIP ViT-B/16, multi-task (proposed model) | Done |
 | Comparisons: EfficientNet-B0, no augmentation, kcal-only | Done |
 | Validation evaluation with CIs and significance tests | Done |
-| **Dining-hall test photos + `data/dining_hall/labels.csv`** | **Not started** (critical path) |
-| `dining check`, `evaluate --split test`, MAPE by photo angle | Waiting on the photos |
+| Test set: 199 web photos + `labels.csv` (replaces the dining-hall plan) | Done Dec 11; passes `dining check` |
+| Test predictions for every method, `evaluate --split test` | **To do** (critical path) |
 | Report, video, Gradescope submission | To do |
 
 ## Setup used
@@ -33,12 +33,12 @@ bottom to regenerate them.
 |---|---|---|---|
 | train | Nutrition5k `rgb_train_ids` | 2743 of 4059 dishes | Dropped: no overhead image (most), mass < 10 g, kcal/g outside (0, 9.5] |
 | val | Nutrition5k `rgb_test_ids` | 502 of 709 dishes | No dish overlaps train |
-| test | UIUC dining-hall photos | 0 | Not collected yet |
+| test | Web photos we collected (restaurant menu photos + Wikimedia Commons) | 199 photos, 160 items | 126 restaurant photos (posted kcal and grams), 73 Commons photos of 34 foods (USDA per 100 g). See [PROTOCOL.md](data/dining_hall/PROTOCOL.md) |
 
 - Predicting the training mean gives **78% MAPE** on val (35% median error). The proposal's
   "about 35%" matches the median, not the MAPE.
 - 41% of val images have a train image with CLIP cosine similarity ≥ 0.95 (the same cafeteria
-  serves the same dishes). Val is therefore optimistic; the dining-hall test set is the real
+  serves the same dishes). Val is therefore optimistic; the web test set is the real
   measure of generalization.
 
 ## Validation results (kcal/g, n = 502)
@@ -92,8 +92,8 @@ on per-dish errors.
 3. Training on fat/carb/protein as well helps the kcal/g prediction (+1.0 pt without it,
    p = 0.003), and gives macro errors of about 0.015 to 0.02 g/g.
 4. Augmentation helps slightly (+0.8 pt without it). This is borderline after correcting for two
-   ablation tests (bootstrap p = 0.043). Its main purpose is the overhead-to-phone-angle shift,
-   which only the dining-hall test can measure.
+   ablation tests (bootstrap p = 0.043). Its main purpose is the shift from overhead cafeteria
+   photos to everyday photos, which only the web test set can measure.
 5. Demo on val dishes, predicted vs. true total kcal: cantaloupe 15 vs 14, fish 510 vs 437,
    bacon 123 vs 124.
 
@@ -112,9 +112,10 @@ on per-dish errors.
 
 ## Next steps
 
-1. Photograph and label dining-hall items per [data/dining_hall/PROTOCOL.md](data/dining_hall/PROTOCOL.md)
-   (target ≥ 150 photos of ≥ 50 items, overhead and angled), then `python -m snap2cal.dining check`.
-2. `python -m snap2cal.evaluate --split test`: the final numbers, including MAPE by photo angle.
+1. Copy the test set from Drive into `data/dining_hall/`, produce test predictions for every
+   method, then `python -m snap2cal.evaluate --split test`.
+2. Report test results overall and separately for restaurant and Commons photos (different label
+   precision; see [PROTOCOL.md](data/dining_hall/PROTOCOL.md)).
 3. Optional if time allows: clip_ft for 25 epochs; a second seed of clip_ft, noaug and single.
 4. Write the report from [report/report_outline.md](report/report_outline.md); record the video
    yourselves (no AI-generated video or slides).

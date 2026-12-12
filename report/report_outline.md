@@ -6,7 +6,7 @@ Points are out of 165, with 150 as the target.
 
 ## Problem Description (15)
 - [ ] **Motivation** (2–4 sentences): proposal 2a and 2c.
-- [ ] **Use case** (2–4 sentences): proposal 2b, about logging a dining-hall meal before eating.
+- [ ] **Use case** (2–4 sentences): proposal 2b, about logging a meal (dining hall, restaurant, home) before eating.
 - [ ] **ML formulation** (2–4 sentences): input is a 224×224 RGB photo; outputs are kcal, fat, carb
       and protein per gram; total = density × user-entered grams. Explain why density and not
       total calories.
@@ -23,16 +23,20 @@ EfficientNet, give (1) model and features, (2) why it is a fair baseline or a pr
 ## Data (40: sources 5, curation 5, quality/effort 30)
 - [ ] Nutrition5k: what it is, the official train split for training and the official test split
       for val, the filters (mass ≥ 10 g, ≤ 9.5 kcal/g), and how many dishes remain (printed by the scripts).
-- [ ] Dining-hall test set: halls, dates, number of photos and items, angles, density bands. Paste
-      the output of `python -m snap2cal.dining check`.
-- [ ] **How ground truth was obtained**, from the `serving_g_source` counts. This answers the proposal's yellow flag.
-- [ ] **Effort/innovation**: weighing servings, single-item protocol, paired overhead and angled shots.
+- [ ] Test set: sources, dates, number of photos and items, density bands (table in
+      `data/dining_hall/PROTOCOL.md`). Paste the output of `python -m snap2cal.dining check`.
+      Say why we switched from the dining-hall plan in the proposal.
+- [ ] **How ground truth was obtained**, from the `serving_g_source` counts (posted grams vs. USDA
+      per 100 g). This answers the proposal's yellow flag. State the label-quality difference.
+- [ ] **Effort/innovation**: two independent label sources, manual review of every Commons photo,
+      removal of ambiguous shared photos, license tracking (`credits.csv`).
 
 ## Experiments & Analysis (40: presentation 10, conclusions 10, thoroughness 20)
 - [ ] Validation table: `results/tables/val_report.md`, figure `results/figures/val_mape.png`
 - [ ] Final test table with 95% CIs: `results/tables/test_report.md`, `results/figures/test_mape.png`
 - [ ] Significance: `results/tables/test_vs_best.csv` (paired bootstrap and Wilcoxon p-values)
-- [ ] Domain gap: `results/tables/test_mape_by_angle.csv`
+- [ ] Domain gap: val (in-domain cafeteria) vs. test (web photos); test split by source
+      (restaurant studio shots vs. Commons real photos)
 - [ ] Ablations: augmentation on/off, multi-task vs. single-task, backbone, learning rate
 - [ ] Predicted vs. true scatter: `results/figures/test_scatter_<best>.png`, plus 2–3 failure cases with photos
 - [ ] Conclusions must cite the tables. Did the method reach ≤ 20% MAPE? Where does it fail (sauces, mixed dishes)?
@@ -46,7 +50,9 @@ EfficientNet, give (1) model and features, (2) why it is a fair baseline or a pr
 
 ## Acknowledgments / attribution (checklist penalties)
 - [ ] Link to code (required, −30 if missing)
-- [ ] Link to data: the dining-hall images and labels.csv, or a data card if private
+- [ ] Link to data: labels.csv and credits.csv, plus a data card; Commons images can be linked,
+      restaurant images are not redistributed
 - [ ] Citations: Nutrition5k (Thames et al., CVPR 2021), CLIP (Radford et al., 2021),
-      EfficientNet (Tan & Le, 2019), open_clip, timm
+      EfficientNet (Tan & Le, 2019), open_clip, timm, USDA FoodData Central (SR Legacy), Wikimedia Commons
+      photo authors (`credits.csv`)
 - [ ] Group member contributions, equal or not, with explanation (−10 if missing)
