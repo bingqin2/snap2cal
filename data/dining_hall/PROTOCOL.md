@@ -77,10 +77,3 @@ The same format accepts your own photos. Put them in `raw/`, run `python -m snap
 and add rows with `serving_g_source` = `posted_grams`, `posted_oz` (oz × 28.35), `weighed` (one
 serving weighed on a scale) or `package_label`. Use one food item per photo and set `angle` to
 `overhead` or `angled`.
-
-## For the report (Data section)
-
-- Give the table above, the density bands and how ground truth was obtained (the counts per `serving_g_source`).
-- Explain why we switched from the dining-hall plan.
-- State the label-quality difference between the two sources.
-- Attribute the Commons photos (`credits.csv`). Say that the restaurant photos are used only for evaluation and are not redistributed.

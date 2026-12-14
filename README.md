@@ -2,7 +2,6 @@
 
 CS 441 Applied Machine Learning, Fall 2026, final project.
 Team: Yinan Rao, Haoran Fan, Bingqin Wang.
-**Due Sun Dec 13, 11:59 pm. No late days.**
 
 From one phone photo of a food, predict its **calorie density (kcal/g)** and its fat, carb and
 protein per gram. Total calories = density × portion weight, with the weight entered by the user.
@@ -51,7 +50,7 @@ src/snap2cal/
   dining.py                 validate the test set's labels.csv (and resize phone photos)
   fake_data.py              synthetic data in the real layout (for tests)
 notebooks/colab_train.ipynb GPU training on Colab
-report/report_outline.md    report template sections -> which result files to use
+report/final_report.pdf     final report
 tests/                      unit tests + end-to-end pipeline test
 ```
 
@@ -108,25 +107,6 @@ repo root.
 - 95% CIs come from a **group bootstrap**: photos of the same item (`item_name`) are resampled
   together, so repeated photos of one food don't inflate confidence.
 - Significance vs. the best model uses a paired bootstrap on the MAPE difference and a Wilcoxon
-  signed-rank test on per-item mean errors (the spec asks which models are significantly better).
-- Report the test results for restaurant and Commons photos separately too: their labels differ
+  signed-rank test on per-item mean errors.
+- Test results are also reported for restaurant and Commons photos separately: their labels differ
   in precision (exact menu item vs. typical USDA values).
-
-## Plan to Dec 13
-
-| When | What | Status |
-|---|---|---|
-| Dec 8 to 9 | Download Nutrition5k, run baselines. | Done Dec 8 |
-| Dec 10 to 11 | Fine-tune CLIP and EfficientNet plus ablations. Build the test set and run `dining check`. | Fine-tunes done Dec 8 (locally on MPS); web test set done Dec 11 |
-| Dec 12 | `evaluate --split test`, write the report from report/report_outline.md | To do |
-| Dec 13 | Record the 5 to 6 minute video, submit to Gradescope with all members added | To do |
-
-## Course rules to remember
-
-- The final test data must be collected by you, not a benchmark or Kaggle set. Ours is web photos
-  we gathered and labeled ourselves. Nutrition5k is only for training and validation.
-- Don't commit the restaurant photos to the public repo (they're copyrighted); share them on Drive
-  and credit the Commons photos (`credits.csv`).
-- The report must link to the code (−30 if missing) and the data (or a data card), and list group
-  contributions (−10 if missing).
-- **No AI-generated video or slides** (spec). Make those yourselves.

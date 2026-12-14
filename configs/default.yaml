@@ -10,10 +10,10 @@ data:
   dining_root: data/dining_hall         # your own photos + labels.csv (the final test set)
   min_mass_g: 10                        # drop Nutrition5k dishes with (near) zero recorded mass
   max_kcal_per_g: 9.5                   # pure fat is ~9 kcal/g; anything above is a label error
-  # Splits, as in the proposal:
+  # Splits:
   #   train = Nutrition5k official RGB train split
   #   val   = Nutrition5k official RGB test split (model / hyperparameter selection)
-  #   test  = UIUC dining hall photos you collect (final evaluation only, never tuned on)
+  #   test  = web food photos we collected and labeled (final evaluation only, never tuned on)
   image_size: 224
   num_workers: 4
 
