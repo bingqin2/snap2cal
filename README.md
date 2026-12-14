@@ -19,7 +19,7 @@ from one photo.
   78% on val (35% median error).
 
 **Current status and results:** [PROGRESS.md](PROGRESS.md). Fine-tuned CLIP reaches 13.4% val
-MAPE. The test set is collected; test evaluation is next.
+MAPE on validation and 35.7% on our web test set, the best of the nine methods on both.
 
 ## Changes from the proposal feedback
 
@@ -40,7 +40,7 @@ configs/default.yaml        all hyperparameters (override with --set key=value)
 configs/smoke.yaml          tiny synthetic run for testing the pipeline
 scripts/download_nutrition5k.sh
 data/README.md              splits and label definitions
-data/dining_hall/           test set: PROTOCOL.md, labels_template.csv; images/, labels.csv, credits.csv from Drive
+data/dining_hall/           test set: PROTOCOL.md, release/ (labels.csv, credits.csv); images/ from Drive
 src/snap2cal/
   data.py                   Nutrition5k parsing, test-set labels, transforms, Dataset
   backbones.py, embed.py    CLIP / timm backbones, cached frozen embeddings
@@ -68,7 +68,7 @@ pytest -q                            # ~30 s; includes an end-to-end run on synt
 ```bash
 # 1. Data
 bash scripts/download_nutrition5k.sh               # ~1.4 GB into data/raw/nutrition5k
-# copy images/, labels.csv, credits.csv from MyDrive/snap2cal/dining_hall/ into data/dining_hall/
+# copy images/ from MyDrive/snap2cal/dining_hall/, and release/labels.csv + release/credits.csv, into data/dining_hall/
 python -m snap2cal.dining check                    # validates the test set
 
 # 2. Baselines on frozen CLIP features (val sweep saved to results/tuning/)

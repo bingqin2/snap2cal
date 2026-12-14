@@ -63,8 +63,9 @@ data/dining_hall/
   credits.csv   source, author, license and URL for every image
 ```
 
-The images and labels are shared with the team on Google Drive (`MyDrive/snap2cal/dining_hall/`),
-not on GitHub. Check them with:
+The images are shared with the team on Google Drive (`MyDrive/snap2cal/dining_hall/`), not on GitHub.
+`labels.csv` and `credits.csv` are also published in [`release/`](release/) so the test set can be
+inspected without the photos; copy them into this folder to run the code. Check them with:
 
 ```bash
 python -m snap2cal.dining check    # validates labels.csv and prints coverage statistics
