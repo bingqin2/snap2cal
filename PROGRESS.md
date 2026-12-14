@@ -3,7 +3,7 @@
 `results/` is git-ignored, so the numbers that matter are copied here. Rerun the commands at the
 bottom to regenerate them.
 
-**Last updated:** Sat Dec 12, 2026. **Due:** Sun Dec 13, 11:59 pm.
+**Last updated:** Sun Dec 13, 2026.
 
 ## Status
 
@@ -17,7 +17,7 @@ bottom to regenerate them.
 | Validation evaluation with CIs and significance tests | Done |
 | Test set: 199 web photos + `labels.csv` (replaces the dining-hall plan) | Done Dec 11; passes `dining check` |
 | Test predictions for every method, `evaluate --split test` | Done Dec 12 (see Test results) |
-| Report, video, Gradescope submission | To do |
+| Final report and video | Done Dec 13: [report](report/final_report.pdf), [video](https://mediaspace.illinois.edu/media/t/1_unjazklg) |
 
 ## Setup used
 
@@ -183,11 +183,6 @@ on per-dish errors.
   exactly (max difference 0).
 - The four checkpoints are zipped (935 MB, `results/snap2cal_models_2026-12-11.zip`) for the team
   Google Drive. Unzip into the repo root.
-
-## Next steps
-
-1. Write the report from [report/report_outline.md](report/report_outline.md); record the video
-   yourselves (no AI-generated video or slides).
 
 ## Commands that produced these results
 

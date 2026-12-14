@@ -15,7 +15,7 @@ Dishes with mass under 10 g or density above 9.5 kcal/g are dropped as label err
 (`data.min_mass_g`, `data.max_kcal_per_g`). The test-set labels (posted restaurant nutrition, or
 USDA values per 100 g) are described in [dining_hall/PROTOCOL.md](dining_hall/PROTOCOL.md).
 
-The spec forbids a final test set that someone else curated for ML. Nutrition5k is used **only**
+The course requires a final test set the team collected itself, not an existing ML dataset. Nutrition5k is used **only**
 for training and validation. The test set is photos we gathered from restaurant sites and Wikimedia Commons and labeled
 ourselves; it is not an existing ML dataset.
 
